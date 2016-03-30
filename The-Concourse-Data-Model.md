@@ -27,8 +27,6 @@ The main function of the _processingId_ is to record the processing time of each
 
 The _characteristics_ bitfield enables us to tag events with boolean flags which can be used to direct subsequent processing, e.g. by a Spark batch process. Two significant characteristics are `IS_INITIAL` (value `1`), and `IS_TERMINAL` (value `2`) for initial and terminal events respectively, which can be used to manage the insertion and removal of _aggregateIds_ in an aggregate catalogue.
 
-The structure of the named and typed tuple used to store each event’s parameters is the subject of the next section.
-
 # Typed Tuples
 
 By far the most common pattern for representing “record” types in Java is to associate each type of record with a POJO class adorned with getters and setters for each property - this is how ORM frameworks such as Hibernate represent rows in RDBMS tables, and how JSON-formatted data is typically mapped in and out of the Java type system. Concourse is unusual in rejecting this approach, favouring a mapping which binds key/type pairs to method parameter names and types, and key/value pairs to method arguments, to create typed tuples whose “schemas” are matched to Java method signatures
@@ -71,7 +69,12 @@ The second reason is that while tuples carry type information with them, they ar
 
 Of course the flip-side of this is a weakening of type-safety: we have no way of ensuring at compile-time that a method that expects a “person created” `Event` will receive one. But in practice, all of the classes that deal with `Event`s directly are “common carriers” intended to process events of every type. When we want to handle a specific sort of event, we do so by mapping it to an appropriate method, and dispatching it to a handler object which exposes that method. At that point, provided the types and names in the method signature match up with those in the `Event`’s parameters, we re-enter the type-checked world.
 
-In most cases, a user of Concourse will never interact with `Event`s directly, but will use the mapping layer to generate and handle events via mapped method calls. However, it is useful to understand how event data is mapped internally. A `Tuple` is a very simple data structure with two fields: a `TupleSchema`, and an array of `Object`s. `TupleSchema`s can be shared between `Tuples` which have the same schema, and ideally should be. Neither a `TupleSchema` nor a `Tuple` has any mutable state: `Tuples` are fully populated on creation with a fixed number of values stored in their `Object` arrays.
+In most cases, a user of Concourse will never interact with `Event`s directly, but will use the mapping layer to generate and handle events via mapped method calls (as in the example above). However, it is useful to understand how event data is mapped internally. A `Tuple` is a very simple data structure with two fields:
+
+* An array of `Object[]`, which contains the tuple's values.
+* A `TupleSchema`, which gives a name and a type to each value in the array.
+
+`TupleSchema`s can be shared between `Tuples` which have the same schema, and ideally should be. Neither a `TupleSchema` nor a `Tuple` has any mutable state: `Tuples` are fully populated on creation with a fixed number of values stored in their `Object` arrays.
 
 A `TupleSchema` has a name and an array of `TupleSlots`, each of which corresponds to a position in the `Object` array stored by a Tuple which has that schema. Each `TupleSlot` has a name and a Java `Type`. Based on this information, we can convert a `Map<String, Object>` of name/value pairs into an `Object[]` array to be stored in a `Tuple`, by finding the `TupleSlot` whose name corresponds to each `Map` key and storing the value for that key in the `Object[]` array at that `TupleSlot`’s index. We can also find out from the `TupleSchema` what the expected `Type` of each value in the map is, which is useful both for run-time type-checking and for providing type hints to a deserialiser.
 
