@@ -57,11 +57,11 @@ at 2016-03-31T10:31:17.981Z/
 with person/created_0{dateOfBirth=1968-05-28, name=Arthur Putey}
 ```
 
-Alternatively, if using an `EventBus`:
+Alternatively, if using an `EventBus` we can obtain a `ProxyingEventBus` that allows us to batch events together:
 
 ```java
 ProxyingEventBus proxyingEventBus = ProxyingEventBus.proxying(eventBus);
-proxyingEventBus.dispatch(Person.Events.class, e -> {
+proxyingEventBus.dispatch(PersonEvents.class, e -> {
     e.created(timestamp, personId, "Arthur Putey", LocalDate.parse("1968-05-28"));
     e.changedName(timestamp.plus(1, MINUTES), personId, "Arthur Mumby");
     e.deleted(timestamp.plus(2, MINUTES), personId);
