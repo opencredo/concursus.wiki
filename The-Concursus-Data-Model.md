@@ -8,7 +8,7 @@ A slightly different case is the relationship between people and addresses. A pe
 
 # Events
 
-The `Event` type is the core abstraction in the Concourse system, and represents something that is recorded to have happened to an aggregate. An `Event` in Concourse has the following properties:
+The `Event` type is the core abstraction in the Concursus system, and represents something that is recorded to have happened to an aggregate. An `Event` in Concursus has the following properties:
 
 * An _aggregateId_, consisting of an aggregate type (e.g. “person”), and a UUID.
 * An _eventTimestamp_, consisting of a millisecond-resolution timestamp and a stream identifier, used to distinguish between events which have the same timestamp but come from different sources.
@@ -29,7 +29,7 @@ The _characteristics_ bitfield enables us to tag events with boolean flags which
 
 # Typed Tuples
 
-By far the most common pattern for representing “record” types in Java is to associate each type of record with a POJO class adorned with getters and setters for each property - this is how ORM frameworks such as Hibernate represent rows in RDBMS tables, and how JSON-formatted data is typically mapped in and out of the Java type system. Concourse is unusual in rejecting this approach, favouring a mapping which binds key/type pairs to method parameter names and types, and key/value pairs to method arguments, to create typed tuples whose “schemas” are matched to Java method signatures
+By far the most common pattern for representing “record” types in Java is to associate each type of record with a POJO class adorned with getters and setters for each property - this is how ORM frameworks such as Hibernate represent rows in RDBMS tables, and how JSON-formatted data is typically mapped in and out of the Java type system. Concursus is unusual in rejecting this approach, favouring a mapping which binds key/type pairs to method parameter names and types, and key/value pairs to method arguments, to create typed tuples whose “schemas” are matched to Java method signatures
 
 There are two reasons for this. The first is that method signatures are much more compact than POJO definitions: it is possible to define a collection of event types in a single interface definition:
 
@@ -69,7 +69,7 @@ The second reason is that while tuples carry type information with them, they ar
 
 Of course the flip-side of this is a weakening of type-safety: we have no way of ensuring at compile-time that a method that expects a “person created” `Event` will receive one. But in practice, all of the classes that deal with `Event`s directly are “common carriers” intended to process events of every type. When we want to handle a specific sort of event, we do so by mapping it to an appropriate method, and dispatching it to a handler object which exposes that method. At that point, provided the types and names in the method signature match up with those in the `Event`’s parameters, we re-enter the type-checked world.
 
-In most cases, a user of Concourse will never interact with `Event`s directly, but will use the mapping layer to generate and handle events via mapped method calls (as in the example above). However, it is useful to understand how event data is mapped internally. A `Tuple` is a very simple data structure with two fields:
+In most cases, a user of Concursus will never interact with `Event`s directly, but will use the mapping layer to generate and handle events via mapped method calls (as in the example above). However, it is useful to understand how event data is mapped internally. A `Tuple` is a very simple data structure with two fields:
 
 * An array of `Object[]`, which contains the tuple's values.
 * A `TupleSchema`, which gives a name and a type to each value in the array.
@@ -84,9 +84,9 @@ When a `Tuple` is persisted into a database, e.g. as part of an `Event`, its `Tu
 
 # State
 
-An aggregate’s *state* at a particular time is a function of all of the events in its event history up to that time. In order to obtain a representation of that state, we need to replay the relevant portion of the event history to an event handler that can build it. In Concourse, this is done by dispatching events to handler methods on a concrete class, which will first create an instance of that class using a static factory method, and then call instance methods on the resulting object to mutate its state.
+An aggregate’s *state* at a particular time is a function of all of the events in its event history up to that time. In order to obtain a representation of that state, we need to replay the relevant portion of the event history to an event handler that can build it. In Concursus, this is done by dispatching events to handler methods on a concrete class, which will first create an instance of that class using a static factory method, and then call instance methods on the resulting object to mutate its state.
 
-This is a departure from the general rule of preferring immutable data structures in Concourse, and there are two pragmatic reasons for it. The first is that representations of aggregate state are transient: the “source of truth” is the event history, from which the state can always be reconstructed. As temporary containers of information, state objects are relatively safe to mutate, provided that mutation is always done in the context of replaying an event history into them. The second is that a purely functional approach, in which each event was applied to a state object to produce a new state object representing the updated state, would run into difficulties when dealing with events that added an item to a collection or updated some value nested deeply in a data structure. Languages designed for pure functional programming have persistent data structures and constructs such as lenses to facilitate this; Java doesn’t (although there is support in libraries like PCollections and Javaslang), and it’s hard to implement this pattern in regular Java in a way that isn’t cumbersome, inefficient or both.
+This is a departure from the general rule of preferring immutable data structures in Concursus, and there are two pragmatic reasons for it. The first is that representations of aggregate state are transient: the “source of truth” is the event history, from which the state can always be reconstructed. As temporary containers of information, state objects are relatively safe to mutate, provided that mutation is always done in the context of replaying an event history into them. The second is that a purely functional approach, in which each event was applied to a state object to produce a new state object representing the updated state, would run into difficulties when dealing with events that added an item to a collection or updated some value nested deeply in a data structure. Languages designed for pure functional programming have persistent data structures and constructs such as lenses to facilitate this; Java doesn’t (although there is support in libraries like PCollections and Javaslang), and it’s hard to implement this pattern in regular Java in a way that isn’t cumbersome, inefficient or both.
 
 Given the `PersonEvents` interface defined earlier, here is a `PersonState` class that can receive events generated by an emitter using that interface:
 
