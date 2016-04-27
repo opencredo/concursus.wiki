@@ -4,15 +4,15 @@ An *event emitter interface* is a Java interface that follows a a set of convent
 @HandlesEventsFor("person")
 public interface PersonEvents {
     @Initial
-    void created(StreamTimestamp ts, UUID personId, String name, LocalDate dateOfBirth);
+    void created(StreamTimestamp ts, String personId, String name, LocalDate dateOfBirth);
 
-    void changedName(StreamTimestamp ts, UUID personId, @Name("newName") String name);
+    void changedName(StreamTimestamp ts, String personId, @Name("newName") String name);
 
     @Name(value = "movedToAddress", version = "1")
-    void changedAddress(StreamTimestamp ts, UUID personId, UUID addressId);
+    void changedAddress(StreamTimestamp ts, String personId, String addressId);
 
     @Terminal
-    void deleted(StreamTimestamp ts, UUID personId);
+    void deleted(StreamTimestamp ts, String personId);
 }
 ```
 
@@ -21,7 +21,7 @@ The above interface is annotated with `@HandlesEventsFor`, which binds it to the
 * It returns `void` - emitting an event is a "fire and forget" operation, if it fails then an unchecked exception will be thrown.
 * The method name is used as the name of the event, unless the method has a `@Name` annotation giving an overriding name. Event names are always versioned, with a default version of "0", so by default the `created` method will create an event of type "created_0".
 * The first parameter is a `StreamTimestamp`, which is the "event timestamp" stating when, and as part of what stream of events, the event occurred.
-* The second parameter is a `UUID`, which is the unique identifier of the aggregate to which the event occurred.
+* The second parameter is a `String`, which is the unique identifier of the aggregate to which the event occurred.
 * The remaining parameters are converted into a `Tuple` of typed name/value pairs, which is stored as the event's parameters. Parameters may be annotated with `@Name` to override the use of the Java parameter name.
 
 The `@Initial` and `@Terminal` annotations indicate that the events emitted by the annotated methods are the first and last things that can happen to an aggregate of that type.
@@ -46,13 +46,13 @@ EventOutChannel outChannel = System.out::println;
 PersonEvents proxy = EventEmittingProxy.proxying(outChannel, PersonEvents.class);
 
 // Send an event via the proxy.
-proxy.created(StreamTimestamp.now(), UUID.randomUUID(), "Arthur Putey", LocalDate.parse("1968-05-28"));
+proxy.created(StreamTimestamp.now(), "id1", "Arthur Putey", LocalDate.parse("1968-05-28"));
 ```
 
 This will output a String like the following:
 
 ```
-person:b2fb2f38-0473-4359-b62b-fad149caf2d5 created_0
+person:id1 created_0
 at 2016-03-31T10:31:17.981Z/
 with person/created_0{dateOfBirth=1968-05-28, name=Arthur Putey}
 ```
